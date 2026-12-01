@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ExternalLink, Mail, MapPin, ShieldCheck } from 'lucide-react';
 import type { RoutePath } from '../components/Header';
 import { VolunteerRegistrationForm } from '../components/VolunteerRegistrationForm';
-import { SITE_INFO } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
+import { isSafeExternalUrl } from '../firebase';
 
 interface ContactPageProps {
   onNavigate: (path: RoutePath) => void;
@@ -16,6 +17,7 @@ const TOPICS = [
 ];
 
 export function ContactPage({ onNavigate }: ContactPageProps) {
+  const { siteSettings, recordContactSubmission } = useCms();
   const [activeTab, setActiveTab] = useState<'volunteer' | 'message'>('volunteer');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -24,6 +26,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
+
+  const safeFacebookUrl = isSafeExternalUrl(siteSettings.facebookUrl)
+    ? siteSettings.facebookUrl
+    : 'https://www.facebook.com/eagleswingsnetwork';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,12 +46,21 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
         setErrorMsg(data.error || 'Unable to submit message.');
         return;
       }
-      setReferenceId(data.submission?.referenceId || 'SENT');
+      const refId =
+        data.submission?.referenceId || `EWN-MSG-${Date.now().toString(36).toUpperCase()}`;
+      void recordContactSubmission({
+        referenceId: refId,
+        name,
+        email,
+        topic,
+        message,
+      });
+      setReferenceId(refId);
       setName('');
       setEmail('');
       setMessage('');
     } catch {
-      setErrorMsg('Network error sending inquiry. Please email eagleswingsnetwork@gmail.com.');
+      setErrorMsg(`Network error sending inquiry. Please email ${siteSettings.email}.`);
     } finally {
       setSubmitting(false);
     }
@@ -109,10 +124,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
                 Your inquiry has been logged. For urgent volunteer coordination or Zelle support,
                 you can also reach us directly at{' '}
                 <a
-                  href={`mailto:${SITE_INFO.email}`}
+                  href={`mailto:${siteSettings.email}`}
                   className="font-medium text-[#145233] hover:underline"
                 >
-                  {SITE_INFO.email}
+                  {siteSettings.email}
                 </a>
                 .
               </p>
@@ -242,10 +257,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
                 <div>
                   <p className="font-semibold text-[#181A18]">Email &amp; Zelle</p>
                   <a
-                    href={`mailto:${SITE_INFO.email}`}
+                    href={`mailto:${siteSettings.email}`}
                     className="font-mono text-[#145233] hover:underline break-all"
                   >
-                    {SITE_INFO.email}
+                    {siteSettings.email}
                   </a>
                 </div>
               </div>
@@ -258,12 +273,12 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
                 <div>
                   <p className="font-semibold text-[#181A18]">Facebook Community</p>
                   <a
-                    href={SITE_INFO.facebookUrl}
+                    href={safeFacebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#145233] hover:underline"
                   >
-                    Eagles Wings Network on Facebook
+                    {siteSettings.name} on Facebook
                   </a>
                 </div>
               </div>

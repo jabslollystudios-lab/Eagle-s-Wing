@@ -2,20 +2,15 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { MediaFrame } from '../components/MediaFrame';
 import type { RoutePath } from '../components/Header';
-import {
-  AREAS_OF_NEED,
-  BOARD_OF_DIRECTORS,
-  DOCUMENTED_SPONSORS_AND_PARTNERS,
-  MISSION_AND_PURPOSE,
-  SITE_INFO,
-  type BoardMember,
-} from '../data/ewnData';
+import type { BoardMember } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 interface AboutPageProps {
   onNavigate: (path: RoutePath) => void;
 }
 
 export function AboutPage({ onNavigate }: AboutPageProps) {
+  const { siteSettings, boardMembers } = useCms();
   const [selectedMember, setSelectedMember] = useState<BoardMember | null>(null);
 
   useEffect(() => {
@@ -47,7 +42,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                 Mission Statement
               </h2>
               <p className="text-base text-[#3F433E] leading-relaxed max-w-prose">
-                {MISSION_AND_PURPOSE.missionStatement}
+                {siteSettings.missionStatement}
               </p>
             </div>
             <div>
@@ -55,18 +50,18 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                 Purpose Statement
               </h2>
               <p className="text-base text-[#3F433E] leading-relaxed max-w-prose">
-                {MISSION_AND_PURPOSE.purposeStatement}
+                {siteSettings.purposeStatement}
               </p>
             </div>
             <p className="text-sm text-[#565B55] leading-relaxed max-w-prose">
-              {MISSION_AND_PURPOSE.operationalScope}
+              {siteSettings.operationalScope}
             </p>
           </div>
         </div>
 
         <div className="lg:col-span-5 flex flex-col">
           <MediaFrame
-            src={SITE_INFO.missionBanner}
+            src={siteSettings.missionBanner}
             alt="Eagles Wings Network outreach with schoolchildren during field mission"
             className="flex-1 flex flex-col"
             imgClassName="w-full h-full min-h-[320px] object-cover object-top"
@@ -87,7 +82,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#E4DFD3] border border-[#E4DFD3]">
-          {AREAS_OF_NEED.map((area) => (
+          {siteSettings.areasOfNeed.map((area) => (
             <div key={area.index} className="bg-[#FBF9F5] p-6 sm:p-7 space-y-2.5">
               <p className="font-mono text-xs text-[#145233] tabular-nums">{area.index}.</p>
               <h3 className="font-serif text-lg font-semibold text-[#181A18]">{area.title}</h3>
@@ -138,7 +133,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {BOARD_OF_DIRECTORS.map((member) => (
+          {boardMembers.map((member) => (
             <article
               key={member.id}
               className="bg-white border border-[#E4DFD3] flex flex-col justify-between"
@@ -187,7 +182,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           </h2>
         </div>
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-[#3F433E]">
-          {DOCUMENTED_SPONSORS_AND_PARTNERS.map((partner) => (
+          {siteSettings.partnersAndSponsors.map((partner) => (
             <li
               key={partner}
               className="bg-[#F2EFE7]/70 border border-[#E4DFD3] px-4 py-3 font-medium text-[#181A18]"

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Check, ShieldCheck } from 'lucide-react';
-import { SITE_INFO } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 export type VolunteerInterestArea = 'medical' | 'logistical' | 'educational';
 
@@ -61,6 +61,7 @@ interface RegistrationReceipt {
 }
 
 export function VolunteerRegistrationForm() {
+  const { siteSettings, recordVolunteerRegistration } = useCms();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -124,9 +125,25 @@ export function VolunteerRegistrationForm() {
         setErrorMsg(data.error || 'Unable to submit volunteer registration.');
         return;
       }
-      setReceipt(data.registration);
+      const reg: RegistrationReceipt = data.registration;
+      if (reg) {
+        void recordVolunteerRegistration({
+          registrationId:
+            reg.registrationId || `EWN-VOL-${Date.now().toString(36).toUpperCase()}`,
+          fullName: reg.fullName || fullName,
+          email: reg.email || email,
+          phone,
+          interests: reg.interests || interests,
+          medicalCredential: interests.includes('medical') ? medicalCredential : undefined,
+          availabilityDays: reg.availabilityDays || availabilityDays,
+          commitment: reg.commitment || commitment,
+          regionPreference: reg.regionPreference || regionPreference,
+          notes,
+        });
+      }
+      setReceipt(reg);
     } catch {
-      setErrorMsg(`Network error submitting registration. Please email ${SITE_INFO.email}.`);
+      setErrorMsg(`Network error submitting registration. Please email ${siteSettings.email}.`);
     } finally {
       setSubmitting(false);
     }

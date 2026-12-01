@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
-import { SITE_INFO } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
+import { isSafeMediaUrl } from '../firebase';
 
 export type RoutePath =
   | '/'
@@ -10,7 +11,8 @@ export type RoutePath =
   | '/gallery'
   | '/updates'
   | '/donate'
-  | '/contact';
+  | '/contact'
+  | '/admin';
 
 interface HeaderProps {
   currentPath: RoutePath;
@@ -28,9 +30,11 @@ const MOBILE_NAV_ITEMS: { label: string; path: RoutePath }[] = [
 ];
 
 export function Header({ currentPath, onNavigate }: HeaderProps) {
+  const { siteSettings } = useCms();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const safeLogo = isSafeMediaUrl(siteSettings.logo) ? siteSettings.logo : '/media/logo.png';
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -56,7 +60,7 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
         {/* Zone 1: Brand Wordmark (logo only on mobile screens) */}
         <a
           href="#/"
-          aria-label={`${SITE_INFO.name} Home`}
+          aria-label={`${siteSettings.name} Home`}
           onClick={(e) => {
             e.preventDefault();
             handleLink('/');
@@ -64,13 +68,13 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
           className="flex items-center gap-2 whitespace-nowrap shrink-0 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#145233]"
         >
           <img
-            src={SITE_INFO.logo}
-            alt="Eagles Wings Network emblem"
+            src={safeLogo}
+            alt={`${siteSettings.name} emblem`}
             referrerPolicy="no-referrer"
             className="w-9 h-9 sm:w-8 sm:h-8 object-contain shrink-0"
           />
           <span className="hidden sm:inline font-serif text-lg font-semibold tracking-tight text-[#181A18]">
-            {SITE_INFO.name}
+            {siteSettings.name}
           </span>
         </a>
 

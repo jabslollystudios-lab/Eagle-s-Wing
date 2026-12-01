@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HeartHandshake } from 'lucide-react';
+import { isSafeMediaUrl } from '../firebase';
 
 interface MediaFrameProps {
   src: string;
@@ -20,12 +21,18 @@ export function MediaFrame({
 }: MediaFrameProps) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const safeSrc = isSafeMediaUrl(src) ? src : '';
+
   return (
     <figure className={className}>
       <div className="relative w-full h-full overflow-hidden bg-[#F2EFE7] border border-[#E4DFD3]">
-        {!failed ? (
+        {!failed && safeSrc ? (
           <img
-            src={src}
+            src={safeSrc}
             alt={alt}
             referrerPolicy="no-referrer"
             onError={() => setFailed(true)}

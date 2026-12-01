@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { OutreachEvent } from '../data/ewnData';
+import { isSafeMediaUrl } from '../firebase';
 
 interface ProgramDetailModalProps {
   event: OutreachEvent | null;
@@ -86,43 +87,47 @@ export function ProgramDetailModal({
               </button>
             </div>
 
-            {event.images.length > 0 && (
-              <div className="relative bg-[#F2EFE7] border border-[#E4DFD3] overflow-hidden">
-                <img
-                  src={event.images[photoIdx]}
-                  alt={`${event.title} photo ${photoIdx + 1}`}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-[240px] sm:h-[340px] object-cover object-top"
-                />
-                {event.images.length > 1 && (
-                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between">
-                    <span className="px-2.5 py-1 bg-black/65 text-white text-xs font-mono tabular-nums rounded-sm">
-                      {photoIdx + 1} / {event.images.length}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPhotoIdx((p) => (p - 1 + event.images.length) % event.images.length)
-                        }
-                        aria-label="Previous outreach image"
-                        className="w-10 h-10 bg-black/65 hover:bg-black/85 text-white rounded-md flex items-center justify-center cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPhotoIdx((p) => (p + 1) % event.images.length)}
-                        aria-label="Next outreach image"
-                        className="w-10 h-10 bg-black/65 hover:bg-black/85 text-white rounded-md flex items-center justify-center cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+            {event.images.filter(isSafeMediaUrl).length > 0 && (() => {
+              const safeImages = event.images.filter(isSafeMediaUrl);
+              const safeIdx = photoIdx < safeImages.length ? photoIdx : 0;
+              return (
+                <div className="relative bg-[#F2EFE7] border border-[#E4DFD3] overflow-hidden">
+                  <img
+                    src={safeImages[safeIdx]}
+                    alt={`${event.title} photo ${safeIdx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-[240px] sm:h-[340px] object-cover object-top"
+                  />
+                  {safeImages.length > 1 && (
+                    <div className="absolute inset-x-3 bottom-3 flex items-center justify-between">
+                      <span className="px-2.5 py-1 bg-black/65 text-white text-xs font-mono tabular-nums rounded-sm">
+                        {safeIdx + 1} / {safeImages.length}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPhotoIdx((p) => (p - 1 + safeImages.length) % safeImages.length)
+                          }
+                          aria-label="Previous outreach image"
+                          className="w-10 h-10 bg-black/65 hover:bg-black/85 text-white rounded-md flex items-center justify-center cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPhotoIdx((p) => (p + 1) % safeImages.length)}
+                          aria-label="Next outreach image"
+                          className="w-10 h-10 bg-black/65 hover:bg-black/85 text-white rounded-md flex items-center justify-center cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="space-y-4 text-sm sm:text-base text-[#3F433E] leading-relaxed">
               {event.bodyParagraphs.map((p, idx) => (

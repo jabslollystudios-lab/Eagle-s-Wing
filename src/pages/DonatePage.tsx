@@ -1,11 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Copy, CreditCard, Lock, Printer, ShieldCheck } from 'lucide-react';
-import {
-  AREAS_OF_NEED,
-  DONATION_DESIGNATIONS,
-  MISSION_AND_PURPOSE,
-  SITE_INFO,
-} from '../data/ewnData';
+import { DONATION_DESIGNATIONS } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 interface DonatePageProps {
   initialProgramId?: string | null;
@@ -43,6 +39,7 @@ function formatExpiry(raw: string): string {
 }
 
 export function DonatePage({ initialProgramId }: DonatePageProps) {
+  const { siteSettings, recordDonationReceipt, recordContactSubmission } = useCms();
   const [givingMode, setGivingMode] = useState<'card' | 'zelle' | 'inkind'>('card');
   const [frequency, setFrequency] = useState<'one-time' | 'monthly'>('one-time');
   const [selectedAmount, setSelectedAmount] = useState<number>(100);
@@ -81,7 +78,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
 
   const handleCopyZelle = async () => {
     try {
-      await navigator.clipboard.writeText(SITE_INFO.zelleEmail);
+      await navigator.clipboard.writeText(siteSettings.zelleEmail);
       setCopiedZelle(true);
       setTimeout(() => setCopiedZelle(false), 2000);
     } catch {
@@ -139,7 +136,22 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
         return;
       }
 
-      setReceipt(confirmData.receipt);
+      const confirmedReceipt: Receipt = confirmData.receipt;
+      if (confirmedReceipt) {
+        void recordDonationReceipt({
+          receiptId: confirmedReceipt.receiptId,
+          amountCents: confirmedReceipt.amountCents,
+          currency: confirmedReceipt.currency || 'USD',
+          frequency: confirmedReceipt.frequency,
+          designationLabel: confirmedReceipt.designationLabel,
+          donorName: confirmedReceipt.donorName,
+          donorEmail: confirmedReceipt.donorEmail,
+          method: confirmedReceipt.method,
+          gatewayMode: confirmedReceipt.gatewayMode,
+          status: confirmedReceipt.method === 'zelle' ? 'pending_zelle' : 'confirmed',
+        });
+      }
+      setReceipt(confirmedReceipt);
     } catch {
       setErrorMsg('Network error reaching the payment gateway. Please try again.');
     } finally {
@@ -152,6 +164,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
     setErrorMsg(null);
     setSubmitting(true);
     try {
+      const pledgeMessage = `Program designation: ${selectedDesignation.label}. Items pledged: ${inKindItems}`;
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -159,7 +172,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
           name: donorName,
           email: donorEmail,
           topic: 'In-Kind Supply Donation Pledge',
-          message: `Program designation: ${selectedDesignation.label}. Items pledged: ${inKindItems}`,
+          message: pledgeMessage,
         }),
       });
       const data = await res.json();
@@ -167,7 +180,16 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
         setErrorMsg(data.error || 'Could not submit pledge.');
         return;
       }
-      setInKindConfirmed(data.submission?.referenceId || 'SUBMITTED');
+      const refId =
+        data.submission?.referenceId || `EWN-IK-${Date.now().toString(36).toUpperCase()}`;
+      void recordContactSubmission({
+        referenceId: refId,
+        name: donorName,
+        email: donorEmail,
+        topic: 'In-Kind Supply Donation Pledge',
+        message: pledgeMessage,
+      });
+      setInKindConfirmed(refId);
     } catch {
       setErrorMsg('Unable to send pledge right now.');
     } finally {
@@ -179,13 +201,13 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-16 space-y-10">
       <header className="space-y-3 pb-8 border-b border-[#E4DFD3]">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#145233]">
-          {MISSION_AND_PURPOSE.donateCalloutHeading}
+          {siteSettings.donateCalloutHeading}
         </p>
         <h1 className="font-serif text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.12] font-medium text-[#181A18] max-w-3xl">
           Support medical care, nutritious groceries, and hope for underserved communities.
         </h1>
         <p className="text-base text-[#3F433E] max-w-2xl leading-relaxed">
-          {MISSION_AND_PURPOSE.donateCalloutBody}
+          {siteSettings.donateCalloutBody}
         </p>
       </header>
 
@@ -243,7 +265,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
                   <dd className="text-[#181A18]">
                     {receipt.method === 'card'
                       ? `${receipt.cardBrand} ending in ${receipt.last4}`
-                      : `Zelle Direct (${SITE_INFO.zelleEmail})`}
+                      : `Zelle Direct (${siteSettings.zelleEmail})`}
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-4">
@@ -261,7 +283,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
                       ${(receipt.amountCents / 100).toFixed(2)}
                     </strong>{' '}
                     via Zelle to{' '}
-                    <strong className="font-mono text-[#145233]">{SITE_INFO.zelleEmail}</strong>{' '}
+                    <strong className="font-mono text-[#145233]">{siteSettings.zelleEmail}</strong>{' '}
                     with memo <span className="font-mono">{receipt.receiptId}</span>.
                   </p>
                 </div>
@@ -684,7 +706,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
                       </p>
                       <div className="flex items-center justify-between gap-3 bg-white border border-[#E4DFD3] px-3.5 py-2.5 rounded-md">
                         <span className="font-mono text-sm font-medium text-[#181A18] truncate">
-                          {SITE_INFO.zelleEmail}
+                          {siteSettings.zelleEmail}
                         </span>
                         <button
                           type="button"
@@ -746,7 +768,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
               outreach across our seven documented areas of need:
             </p>
             <ul className="space-y-2.5 text-sm text-[#3F433E]">
-              {AREAS_OF_NEED.map((area) => (
+              {siteSettings.areasOfNeed.map((area) => (
                 <li key={area.index} className="flex items-start gap-2.5">
                   <span className="font-mono text-xs text-[#145233] mt-0.5 tabular-nums">
                     {area.index}.
@@ -765,7 +787,7 @@ export function DonatePage({ initialProgramId }: DonatePageProps) {
             </p>
             <p className="text-sm text-[#3F433E] leading-relaxed">
               Prefer direct bank-to-bank transfer? You can also donate via Zelle directly to{' '}
-              <span className="font-mono text-[#181A18]">{SITE_INFO.zelleEmail}</span>.
+              <span className="font-mono text-[#181A18]">{siteSettings.zelleEmail}</span>.
             </p>
             <p className="text-xs text-[#565B55] leading-relaxed">
               Every bit of support helps bridge the gap in healthcare access, nutrition, and

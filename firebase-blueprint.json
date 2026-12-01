@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global site branding, contact details, hero copy, mission/purpose statements, areas of need, and documented partner lists.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shortName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "subtitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "footerTagline": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "zelleEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "facebookUrl": { "type": "string", "maxLength": 400 },
+        "logo": { "type": "string", "maxLength": 500 },
+        "missionBanner": { "type": "string", "maxLength": 500 },
+        "heroKicker": { "type": "string", "maxLength": 160 },
+        "heroHeadline": { "type": "string", "maxLength": 240 },
+        "heroParagraphs": { "type": "array", "description": "Up to 6 hero narrative paragraphs" },
+        "missionStatement": { "type": "string", "maxLength": 1500 },
+        "purposeStatement": { "type": "string", "maxLength": 1500 },
+        "operationalScope": { "type": "string", "maxLength": 1000 },
+        "donateCalloutHeading": { "type": "string", "maxLength": 120 },
+        "donateCalloutBody": { "type": "string", "maxLength": 1200 },
+        "areasOfNeed": { "type": "array", "description": "Up to 12 documented areas of need" },
+        "partnersAndSponsors": { "type": "array", "description": "Up to 30 documented partners and sponsors" },
+        "impactStats": { "type": "array", "description": "Up to 6 factual impact stats shown on the Home page" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "name",
+        "shortName",
+        "tagline",
+        "subtitle",
+        "footerTagline",
+        "email",
+        "zelleEmail",
+        "facebookUrl",
+        "logo",
+        "missionBanner",
+        "heroKicker",
+        "heroHeadline",
+        "heroParagraphs",
+        "missionStatement",
+        "purposeStatement",
+        "operationalScope",
+        "donateCalloutHeading",
+        "donateCalloutBody",
+        "areasOfNeed",
+        "partnersAndSponsors",
+        "impactStats",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Program": {
+      "title": "Program",
+      "description": "Outreach program, health fair, medical mission, or field update dispatch.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 140, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "date": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sortDate": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[0-9]{4}(-[0-9]{2}){0,2}$" },
+        "category": {
+          "type": "string",
+          "enum": ["local-fair", "international-mission", "youth-education", "announcement"]
+        },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "highlights": { "type": "array", "description": "Up to 20 bullet highlights" },
+        "metrics": { "type": "array", "description": "Up to 8 metric objects" },
+        "partners": { "type": "array", "description": "Up to 20 collaborating partner names" },
+        "sponsors": { "type": "array", "description": "Up to 20 sponsor entries" },
+        "sections": { "type": "array", "description": "Up to 15 structured report sections" },
+        "bodyParagraphs": { "type": "array", "description": "Up to 20 full report paragraphs" },
+        "images": { "type": "array", "description": "Up to 60 photo URLs or local /media/ paths" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "slug",
+        "title",
+        "date",
+        "sortDate",
+        "category",
+        "categoryLabel",
+        "location",
+        "summary",
+        "highlights",
+        "metrics",
+        "bodyParagraphs",
+        "images",
+        "featured",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "BoardMember": {
+      "title": "BoardMember",
+      "description": "Board of Directors leadership profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "specialty": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "bio": { "type": "array", "description": "Up to 12 biography paragraphs" },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "name",
+        "role",
+        "specialty",
+        "image",
+        "bio",
+        "displayOrder",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "GalleryCollection": {
+      "title": "GalleryCollection",
+      "description": "Structured photo gallery collection for an outreach program.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "date": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": ["local-fair", "international-mission", "youth-education"]
+        },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "images": { "type": "array", "description": "Up to 60 photo URLs or /media/ paths" },
+        "linkedUpdateSlug": { "type": "string", "maxLength": 140 },
+        "displayOrder": { "type": "number" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "title",
+        "date",
+        "location",
+        "category",
+        "categoryLabel",
+        "description",
+        "images",
+        "displayOrder",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ContactSubmission": {
+      "title": "ContactSubmission",
+      "description": "Public contact or in-kind supply inquiry submitted via the website.",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "topic": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceId", "name", "email", "topic", "message", "status", "createdAt", "updatedAt"]
+    },
+    "VolunteerRegistration": {
+      "title": "VolunteerRegistration",
+      "description": "Volunteer sign-up capturing medical, logistical, or educational interests and availability.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "interests": { "type": "array", "description": "Selected interest areas (medical, logistical, educational)" },
+        "medicalCredential": { "type": "string", "maxLength": 160 },
+        "availabilityDays": { "type": "array", "description": "Selected availability windows" },
+        "commitment": { "type": "string", "maxLength": 120 },
+        "regionPreference": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "active", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationId",
+        "fullName",
+        "email",
+        "interests",
+        "availabilityDays",
+        "commitment",
+        "regionPreference",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Stay Connected email newsletter subscriber record.",
+      "type": "object",
+      "properties": {
+        "subscriptionId": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "unsubscribed"] },
+        "subscribedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subscriptionId", "email", "status", "subscribedAt", "updatedAt"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "Recorded donation receipt metadata (never stores full card PAN or CVC).",
+      "type": "object",
+      "properties": {
+        "receiptId": { "type": "string", "maxLength": 40 },
+        "amountCents": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "frequency": { "type": "string", "enum": ["one-time", "monthly"] },
+        "designationLabel": { "type": "string", "maxLength": 160 },
+        "donorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "donorEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "method": { "type": "string", "enum": ["card", "zelle"] },
+        "gatewayMode": { "type": "string", "enum": ["stripe", "secure_gateway", "zelle_direct"] },
+        "status": { "type": "string", "enum": ["confirmed", "pending_zelle", "reconciled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "receiptId",
+        "amountCents",
+        "currency",
+        "frequency",
+        "designationLabel",
+        "donorName",
+        "donorEmail",
+        "method",
+        "gatewayMode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized CMS administrator profile.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "editor"] },
+        "addedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Singleton site settings document (id: 'main') containing editable brand, hero, mission, and contact metadata."
+    },
+    "/programs/{programId}": {
+      "schema": { "$ref": "#/entities/Program" },
+      "description": "CMS-managed outreach programs, community health fairs, international missions, and field updates."
+    },
+    "/boardMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/BoardMember" },
+      "description": "CMS-managed Board of Directors profiles."
+    },
+    "/galleryCollections/{collectionId}": {
+      "schema": { "$ref": "#/entities/GalleryCollection" },
+      "description": "CMS-managed program photo collections for the Media Gallery."
+    },
+    "/contactSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ContactSubmission" },
+      "description": "Write-only public inbox for contact and in-kind supply inquiries; readable/manageable only by admins."
+    },
+    "/volunteerRegistrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/VolunteerRegistration" },
+      "description": "Write-only public intake for volunteer registrations; readable/manageable only by admins."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Write-only public intake for Stay Connected newsletter sign-ups; readable/manageable only by admins."
+    },
+    "/donationRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Recorded donation receipt metadata; readable/manageable only by admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized CMS admin roster keyed by Firebase Auth UID."
+    }
+  }
+}

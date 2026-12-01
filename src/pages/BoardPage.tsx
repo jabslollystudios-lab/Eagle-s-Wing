@@ -3,7 +3,8 @@ import { ArrowRight, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MediaFrame } from '../components/MediaFrame';
 import type { RoutePath } from '../components/Header';
-import { BOARD_OF_DIRECTORS, type BoardMember } from '../data/ewnData';
+import type { BoardMember } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 interface BoardPageProps {
   onNavigate: (path: RoutePath) => void;
@@ -17,11 +18,15 @@ function isMedicalMember(member: BoardMember): boolean {
     s.includes('pediatrician') ||
     s.includes('pharmacist') ||
     s.includes('obstetrician') ||
-    s.includes('nurse')
+    s.includes('nurse') ||
+    s.includes('physician') ||
+    s.includes('doctor') ||
+    s.includes('medical')
   );
 }
 
 export function BoardPage({ onNavigate }: BoardPageProps) {
+  const { boardMembers } = useCms();
   const [filter, setFilter] = useState<DisciplineFilter>('all');
   const [selectedMember, setSelectedMember] = useState<BoardMember | null>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -35,7 +40,7 @@ export function BoardPage({ onNavigate }: BoardPageProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedMember]);
 
-  const filteredMembers = BOARD_OF_DIRECTORS.filter((member) => {
+  const filteredMembers = boardMembers.filter((member) => {
     if (filter === 'medical') return isMedicalMember(member);
     if (filter === 'community') return !isMedicalMember(member);
     return true;
@@ -59,14 +64,14 @@ export function BoardPage({ onNavigate }: BoardPageProps) {
         {/* Functional Discipline Filter */}
         <div className="pt-3 flex flex-wrap items-center gap-1.5 bg-[#F2EFE7] p-1.5 rounded-lg w-full sm:w-fit border border-[#E4DFD3]">
           {[
-            { id: 'all' as const, label: `All Directors (${BOARD_OF_DIRECTORS.length})` },
+            { id: 'all' as const, label: `All Directors (${boardMembers.length})` },
             {
               id: 'medical' as const,
-              label: `Medical & Healthcare (${BOARD_OF_DIRECTORS.filter(isMedicalMember).length})`,
+              label: `Medical & Healthcare (${boardMembers.filter(isMedicalMember).length})`,
             },
             {
               id: 'community' as const,
-              label: `Ministry & Community (${BOARD_OF_DIRECTORS.filter((m) => !isMedicalMember(m)).length})`,
+              label: `Ministry & Community (${boardMembers.filter((m) => !isMedicalMember(m)).length})`,
             },
           ].map((tab) => (
             <button

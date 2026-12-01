@@ -15,11 +15,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { GalleryLightbox } from '../components/GalleryLightbox';
 import { MediaFrame } from '../components/MediaFrame';
 import type { RoutePath } from '../components/Header';
-import {
-  GALLERY_COLLECTIONS,
-  SITE_INFO,
-  type GalleryCollection,
-} from '../data/ewnData';
+import type { GalleryCollection } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
+import { isSafeExternalUrl } from '../firebase';
 
 interface GalleryPageProps {
   onNavigate: (path: RoutePath, opts?: { updateSlug?: string; programId?: string }) => void;
@@ -37,6 +35,7 @@ function mapCollectionToDonationId(col: GalleryCollection): string {
 }
 
 export function GalleryPage({ onNavigate, onQuickDonate }: GalleryPageProps) {
+  const { galleryCollections, siteSettings } = useCms();
   const shouldReduceMotion = useReducedMotion();
   const [filter, setFilter] = useState<GalleryFilter>('all');
   const [expandedCollections, setExpandedCollections] = useState<Record<string, boolean>>({});
@@ -51,15 +50,19 @@ export function GalleryPage({ onNavigate, onQuickDonate }: GalleryPageProps) {
   const [reelIndex, setReelIndex] = useState(0);
   const [reelPlaying, setReelPlaying] = useState(true);
 
+  const safeFacebookUrl = isSafeExternalUrl(siteSettings.facebookUrl)
+    ? siteSettings.facebookUrl
+    : 'https://www.facebook.com/eagleswingsnetwork';
+
   const totalPhotos = useMemo(
-    () => GALLERY_COLLECTIONS.reduce((acc, col) => acc + col.images.length, 0),
-    []
+    () => galleryCollections.reduce((acc, col) => acc + col.images.length, 0),
+    [galleryCollections]
   );
 
   const filteredCollections = useMemo(() => {
-    if (filter === 'all' || filter === 'reels') return GALLERY_COLLECTIONS;
-    return GALLERY_COLLECTIONS.filter((c) => c.category === filter);
-  }, [filter]);
+    if (filter === 'all' || filter === 'reels') return galleryCollections;
+    return galleryCollections.filter((c) => c.category === filter);
+  }, [filter, galleryCollections]);
 
   useEffect(() => {
     if (!reelCollection || !reelPlaying || shouldReduceMotion) return;
@@ -121,7 +124,7 @@ export function GalleryPage({ onNavigate, onQuickDonate }: GalleryPageProps) {
         {/* Functional Category Filter Tabs */}
         <div className="pt-3 flex flex-wrap items-center gap-1.5 bg-[#F2EFE7] p-1.5 rounded-lg w-full sm:w-fit border border-[#E4DFD3]">
           {[
-            { id: 'all' as const, label: `All Programs (${GALLERY_COLLECTIONS.length})` },
+            { id: 'all' as const, label: `All Programs (${galleryCollections.length})` },
             { id: 'local-fair' as const, label: 'Local Health & Food Fairs' },
             { id: 'international-mission' as const, label: 'International Missions' },
             { id: 'youth-education' as const, label: 'Youth & Education' },
@@ -164,7 +167,7 @@ export function GalleryPage({ onNavigate, onQuickDonate }: GalleryPageProps) {
               </p>
             </div>
             <a
-              href={SITE_INFO.facebookUrl}
+              href={safeFacebookUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-[#D4CEC0] hover:border-[#145233] text-xs sm:text-sm font-semibold text-[#181A18] rounded-md transition-colors whitespace-nowrap shrink-0 self-start md:self-center"
@@ -175,7 +178,7 @@ export function GalleryPage({ onNavigate, onQuickDonate }: GalleryPageProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {GALLERY_COLLECTIONS.map((col, idx) => (
+            {galleryCollections.map((col, idx) => (
               <motion.article
                 key={col.id}
                 initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}

@@ -3,7 +3,8 @@ import { ArrowRight, Images } from 'lucide-react';
 import { GalleryLightbox } from '../components/GalleryLightbox';
 import { MediaFrame } from '../components/MediaFrame';
 import type { RoutePath } from '../components/Header';
-import { OUTREACH_EVENTS, type OutreachEvent } from '../data/ewnData';
+import type { OutreachEvent } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 interface ProgramsPageProps {
   onNavigate: (path: RoutePath, opts?: { updateSlug?: string; programId?: string }) => void;
@@ -19,6 +20,7 @@ const FILTER_TABS: { id: FilterCategory; label: string }[] = [
 ];
 
 export function ProgramsPage({ onNavigate }: ProgramsPageProps) {
+  const { programs: cmsPrograms } = useCms();
   const [filter, setFilter] = useState<FilterCategory>('all');
   const [lightbox, setLightbox] = useState<{
     images: string[];
@@ -26,9 +28,9 @@ export function ProgramsPage({ onNavigate }: ProgramsPageProps) {
     index: number;
   } | null>(null);
 
-  const programs = OUTREACH_EVENTS.filter((item) => item.category !== 'announcement').filter(
-    (item) => (filter === 'all' ? true : item.category === filter)
-  );
+  const programs = cmsPrograms
+    .filter((item) => item.category !== 'announcement')
+    .filter((item) => (filter === 'all' ? true : item.category === filter));
 
   const mapProgramToDonation = (ev: OutreachEvent): string => {
     if (ev.category === 'international-mission') return 'global-medical-missions';

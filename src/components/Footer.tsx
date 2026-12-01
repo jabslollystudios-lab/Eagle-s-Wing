@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Check } from 'lucide-react';
-import { SITE_INFO } from '../data/ewnData';
+import { Check, Lock } from 'lucide-react';
+import { useCms } from '../context/CmsContext';
+import { isSafeExternalUrl, isSafeMediaUrl } from '../firebase';
 import type { RoutePath } from './Header';
 
 interface FooterProps {
@@ -8,6 +9,7 @@ interface FooterProps {
 }
 
 export function Footer({ onNavigate }: FooterProps) {
+  const { siteSettings, recordNewsletterSubscription } = useCms();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -15,6 +17,11 @@ export function Footer({ onNavigate }: FooterProps) {
     email: string;
     alreadySubscribed: boolean;
   } | null>(null);
+
+  const safeLogo = isSafeMediaUrl(siteSettings.logo) ? siteSettings.logo : '/media/logo.png';
+  const safeFacebookUrl = isSafeExternalUrl(siteSettings.facebookUrl)
+    ? siteSettings.facebookUrl
+    : 'https://www.facebook.com/eagleswingsnetwork';
 
   const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,9 +44,18 @@ export function Footer({ onNavigate }: FooterProps) {
         setErrorMsg(data.error || 'Unable to subscribe right now.');
         return;
       }
+      const subEmail = data.subscription?.email || trimmed;
+      const already = Boolean(data.alreadySubscribed);
+      if (!already) {
+        void recordNewsletterSubscription({
+          subscriptionId:
+            data.subscription?.subscriptionId || `EWN-NEWS-${Date.now().toString(36).toUpperCase()}`,
+          email: subEmail,
+        });
+      }
       setSubscribedInfo({
-        email: data.subscription?.email || trimmed,
-        alreadySubscribed: Boolean(data.alreadySubscribed),
+        email: subEmail,
+        alreadySubscribed: already,
       });
       setEmail('');
     } catch {
@@ -135,20 +151,20 @@ export function Footer({ onNavigate }: FooterProps) {
           <div className="md:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src={SITE_INFO.logo}
-                alt="Eagles Wings Network"
+                src={safeLogo}
+                alt={siteSettings.name}
                 referrerPolicy="no-referrer"
                 className="w-10 h-10 object-contain"
               />
               <div>
-                <p className="font-serif text-lg font-semibold text-[#181A18]">{SITE_INFO.name}</p>
-                <p className="text-xs text-[#565B55]">{SITE_INFO.footerTagline}</p>
+                <p className="font-serif text-lg font-semibold text-[#181A18]">
+                  {siteSettings.name}
+                </p>
+                <p className="text-xs text-[#565B55]">{siteSettings.footerTagline}</p>
               </div>
             </div>
             <p className="text-sm text-[#3F433E] leading-relaxed max-w-md">
-              Where Compassion Takes Flight — extending a lifeline of medical and food aid to
-              underserved individuals, families, and communities within the United States and
-              internationally.
+              {siteSettings.tagline} — {siteSettings.operationalScope}
             </p>
           </div>
 
@@ -189,18 +205,18 @@ export function Footer({ onNavigate }: FooterProps) {
             </h3>
             <div className="space-y-2 text-sm text-[#3F433E]">
               <p>
-                Zelle & Direct Email:{' '}
+                Zelle &amp; Direct Email:{' '}
                 <a
-                  href={`mailto:${SITE_INFO.email}`}
+                  href={`mailto:${siteSettings.email}`}
                   className="font-medium text-[#145233] hover:underline"
                 >
-                  {SITE_INFO.email}
+                  {siteSettings.email}
                 </a>
               </p>
               <p>
                 Community Updates:{' '}
                 <a
-                  href={SITE_INFO.facebookUrl}
+                  href={safeFacebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium text-[#145233] hover:underline"
@@ -217,8 +233,21 @@ export function Footer({ onNavigate }: FooterProps) {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#565B55]">
-          <p>© {new Date().getFullYear()} Eagles Wings Network. All rights reserved.</p>
-          <p>{SITE_INFO.subtitle}</p>
+          <p>© {new Date().getFullYear()} {siteSettings.name}. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>{siteSettings.subtitle}</span>
+            <a
+              href="#/admin"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/admin');
+              }}
+              className="inline-flex items-center gap-1 font-semibold text-[#3F433E] hover:text-[#145233] transition-colors"
+            >
+              <Lock className="w-3 h-3" aria-hidden="true" />
+              <span>Sign In</span>
+            </a>
+          </div>
         </div>
       </div>
     </footer>

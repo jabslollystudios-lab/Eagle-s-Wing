@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Header, type RoutePath } from './components/Header';
 import { QuickDonateModal } from './components/QuickDonateModal';
+import { CmsProvider } from './context/CmsContext';
 import { AboutPage } from './pages/AboutPage';
+import { AdminCmsPage } from './pages/AdminCmsPage';
 import { BoardPage } from './pages/BoardPage';
 import { ContactPage } from './pages/ContactPage';
 import { DonatePage } from './pages/DonatePage';
@@ -20,6 +23,7 @@ const VALID_PATHS: RoutePath[] = [
   '/updates',
   '/donate',
   '/contact',
+  '/admin',
 ];
 
 function resolveInitialRoute(): RoutePath {
@@ -30,7 +34,7 @@ function resolveInitialRoute(): RoutePath {
   return '/';
 }
 
-export default function App() {
+function AppShell() {
   const [currentPath, setCurrentPath] = useState<RoutePath>(resolveInitialRoute);
   const [selectedUpdateSlug, setSelectedUpdateSlug] = useState<string | null>(null);
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
@@ -90,6 +94,7 @@ export default function App() {
         )}
         {currentPath === '/donate' && <DonatePage initialProgramId={selectedProgramId} />}
         {currentPath === '/contact' && <ContactPage onNavigate={(path) => navigate(path)} />}
+        {currentPath === '/admin' && <AdminCmsPage onNavigate={(path) => navigate(path)} />}
       </main>
 
       <Footer onNavigate={(path) => navigate(path)} />
@@ -101,5 +106,15 @@ export default function App() {
         onOpenFullPortal={(programId) => navigate('/donate', { programId })}
       />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <CmsProvider>
+        <AppShell />
+      </CmsProvider>
+    </ErrorBoundary>
   );
 }

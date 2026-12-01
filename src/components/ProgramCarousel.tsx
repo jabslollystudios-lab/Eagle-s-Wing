@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, HeartHandshake, Pause, Play } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { OutreachEvent } from '../data/ewnData';
+import { isSafeMediaUrl } from '../firebase';
 
 interface ProgramCarouselProps {
   items: OutreachEvent[];
@@ -28,7 +29,10 @@ export function ProgramCarousel({
 
   if (!items.length) return null;
 
-  const active = items[index];
+  const safeIndex = index < items.length ? index : 0;
+  const active = items[safeIndex];
+  const rawSlideImg = active.images[0] || '/media/nicaragua-2024-1.jpg';
+  const slideImg = isSafeMediaUrl(rawSlideImg) ? rawSlideImg : '/media/nicaragua-2024-1.jpg';
   const mapCategoryToProgramId = (ev: OutreachEvent) => {
     if (ev.category === 'international-mission') return 'global-medical-missions';
     if (ev.category === 'youth-education') return 'back-to-school-youth';
@@ -47,7 +51,7 @@ export function ProgramCarousel({
           <AnimatePresence mode="wait">
             <motion.img
               key={active.id}
-              src={active.images[0]}
+              src={slideImg}
               alt={active.title}
               referrerPolicy="no-referrer"
               initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 1.02 }}
@@ -65,7 +69,7 @@ export function ProgramCarousel({
 
           <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-3 text-white">
             <p className="text-xs font-mono tabular-nums truncate">
-              {String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')} ·{' '}
+              {String(safeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')} ·{' '}
               {active.location}
             </p>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -161,11 +165,11 @@ export function ProgramCarousel({
                   key={item.id}
                   type="button"
                   role="tab"
-                  aria-selected={idx === index}
+                  aria-selected={idx === safeIndex}
                   aria-label={`Show ${item.title}`}
                   onClick={() => setIndex(idx)}
                   className={`h-1.5 flex-1 rounded-full transition-colors cursor-pointer ${
-                    idx === index ? 'bg-[#145233]' : 'bg-[#E4DFD3] hover:bg-[#C9C2B2]'
+                    idx === safeIndex ? 'bg-[#145233]' : 'bg-[#E4DFD3] hover:bg-[#C9C2B2]'
                   }`}
                 />
               ))}

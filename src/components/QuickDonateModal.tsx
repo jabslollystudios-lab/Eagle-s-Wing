@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, Copy, Lock, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { DONATION_DESIGNATIONS, SITE_INFO } from '../data/ewnData';
+import { DONATION_DESIGNATIONS } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 interface QuickDonateModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ export function QuickDonateModal({
   onClose,
   onOpenFullPortal,
 }: QuickDonateModalProps) {
+  const { siteSettings, recordDonationReceipt } = useCms();
   const shouldReduceMotion = useReducedMotion();
   const [frequency, setFrequency] = useState<'one-time' | 'monthly'>('one-time');
   const [amount, setAmount] = useState<number>(50);
@@ -57,7 +59,7 @@ export function QuickDonateModal({
 
   const handleCopyZelle = async () => {
     try {
-      await navigator.clipboard.writeText(SITE_INFO.zelleEmail);
+      await navigator.clipboard.writeText(siteSettings.zelleEmail);
       setCopiedZelle(true);
       setTimeout(() => setCopiedZelle(false), 2000);
     } catch {
@@ -110,7 +112,25 @@ export function QuickDonateModal({
         setErrorMsg(confirmData.error || 'Payment could not be confirmed.');
         return;
       }
-      setReceiptId(confirmData.receipt?.receiptId || 'CONFIRMED');
+      const confirmed = confirmData.receipt;
+      const confirmedId =
+        confirmed?.receiptId || `EWN-QD-${Date.now().toString(36).toUpperCase()}`;
+      if (confirmed) {
+        void recordDonationReceipt({
+          receiptId: confirmedId,
+          amountCents: confirmed.amountCents ?? Math.round(activeAmount * 100),
+          currency: confirmed.currency || 'USD',
+          frequency: confirmed.frequency || frequency,
+          designationLabel: confirmed.designationLabel || selectedDesignation.label,
+          donorName: confirmed.donorName || donorName,
+          donorEmail: confirmed.donorEmail || donorEmail,
+          method: confirmed.method || method,
+          gatewayMode:
+            confirmed.gatewayMode || (method === 'zelle' ? 'zelle_direct' : 'secure_gateway'),
+          status: (confirmed.method || method) === 'zelle' ? 'pending_zelle' : 'confirmed',
+        });
+      }
+      setReceiptId(confirmedId);
     } catch {
       setErrorMsg('Network error reaching payment gateway.');
     } finally {
@@ -387,7 +407,7 @@ export function QuickDonateModal({
                     <p>Send Zelle contributions directly to:</p>
                     <div className="flex items-center justify-between gap-2 bg-white border border-[#E4DFD3] px-3 py-2 rounded-md">
                       <span className="font-mono text-[#181A18] truncate">
-                        {SITE_INFO.zelleEmail}
+                        {siteSettings.zelleEmail}
                       </span>
                       <button
                         type="button"

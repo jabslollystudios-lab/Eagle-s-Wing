@@ -1,0 +1,497 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Helpers
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'abrahammarkson@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isBoundedMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    function isOptionalStringList(data, field, maxItems) {
+      return !(field in data) || isBoundedStringList(data[field], maxItems);
+    }
+
+    function isOptionalMapList(data, field, maxItems) {
+      return !(field in data) || isBoundedMapList(data[field], maxItems);
+    }
+
+    function isValidEmailFormat(val) {
+      return val is string && val.size() >= 5 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // =========================================================================
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'name', 'shortName', 'tagline', 'subtitle', 'footerTagline',
+        'email', 'zelleEmail', 'facebookUrl', 'logo', 'missionBanner',
+        'heroKicker', 'heroHeadline', 'heroParagraphs', 'missionStatement',
+        'purposeStatement', 'operationalScope', 'donateCalloutHeading',
+        'donateCalloutBody', 'areasOfNeed', 'partnersAndSponsors',
+        'impactStats', 'updatedAt', 'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'shortName', 'tagline', 'subtitle', 'footerTagline',
+        'email', 'zelleEmail', 'facebookUrl', 'logo', 'missionBanner',
+        'heroKicker', 'heroHeadline', 'heroParagraphs', 'missionStatement',
+        'purposeStatement', 'operationalScope', 'donateCalloutHeading',
+        'donateCalloutBody', 'areasOfNeed', 'partnersAndSponsors',
+        'impactStats', 'updatedAt', 'updatedBy'
+      ]) &&
+      isNonEmptyString(data.name, 2, 120) &&
+      isNonEmptyString(data.shortName, 1, 24) &&
+      isNonEmptyString(data.tagline, 2, 240) &&
+      isNonEmptyString(data.subtitle, 2, 120) &&
+      isNonEmptyString(data.footerTagline, 2, 240) &&
+      isValidEmailFormat(data.email) &&
+      isValidEmailFormat(data.zelleEmail) &&
+      isNonEmptyString(data.facebookUrl, 1, 400) &&
+      isNonEmptyString(data.logo, 1, 500) &&
+      isNonEmptyString(data.missionBanner, 1, 500) &&
+      isNonEmptyString(data.heroKicker, 1, 160) &&
+      isNonEmptyString(data.heroHeadline, 2, 240) &&
+      isBoundedStringList(data.heroParagraphs, 6) &&
+      isNonEmptyString(data.missionStatement, 10, 1500) &&
+      isNonEmptyString(data.purposeStatement, 10, 1500) &&
+      isNonEmptyString(data.operationalScope, 5, 1000) &&
+      isNonEmptyString(data.donateCalloutHeading, 2, 120) &&
+      isNonEmptyString(data.donateCalloutBody, 10, 1200) &&
+      isBoundedMapList(data.areasOfNeed, 12) &&
+      isBoundedStringList(data.partnersAndSponsors, 30) &&
+      isBoundedMapList(data.impactStats, 6) &&
+      data.updatedAt is timestamp &&
+      isNonEmptyString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidProgram(data) {
+      return data.keys().hasAll([
+        'slug', 'title', 'date', 'sortDate', 'category', 'categoryLabel',
+        'location', 'summary', 'highlights', 'metrics', 'bodyParagraphs',
+        'images', 'featured', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'title', 'date', 'sortDate', 'category', 'categoryLabel',
+        'location', 'summary', 'highlights', 'metrics', 'partners', 'sponsors',
+        'sections', 'bodyParagraphs', 'images', 'featured', 'status',
+        'createdAt', 'updatedAt', 'updatedBy'
+      ]) &&
+      isNonEmptyString(data.slug, 2, 140) &&
+      data.slug.matches('^[a-z0-9-]+$') &&
+      isNonEmptyString(data.title, 2, 200) &&
+      isNonEmptyString(data.date, 2, 80) &&
+      isNonEmptyString(data.sortDate, 4, 20) &&
+      data.sortDate.matches('^[0-9]{4}(-[0-9]{2}){0,2}$') &&
+      data.category in ['local-fair', 'international-mission', 'youth-education', 'announcement'] &&
+      isNonEmptyString(data.categoryLabel, 2, 100) &&
+      isNonEmptyString(data.location, 2, 160) &&
+      isNonEmptyString(data.summary, 10, 1000) &&
+      isBoundedStringList(data.highlights, 20) &&
+      isBoundedMapList(data.metrics, 8) &&
+      isOptionalStringList(data, 'partners', 20) &&
+      isOptionalStringList(data, 'sponsors', 20) &&
+      isOptionalMapList(data, 'sections', 15) &&
+      isBoundedStringList(data.bodyParagraphs, 20) &&
+      isBoundedStringList(data.images, 60) &&
+      data.featured is bool &&
+      data.status in ['published', 'draft', 'archived'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      isNonEmptyString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidBoardMember(data) {
+      return data.keys().hasAll([
+        'name', 'role', 'specialty', 'image', 'bio', 'displayOrder',
+        'status', 'createdAt', 'updatedAt', 'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'role', 'specialty', 'image', 'bio', 'displayOrder',
+        'status', 'createdAt', 'updatedAt', 'updatedBy'
+      ]) &&
+      isNonEmptyString(data.name, 2, 120) &&
+      isNonEmptyString(data.role, 2, 120) &&
+      isNonEmptyString(data.specialty, 2, 160) &&
+      isNonEmptyString(data.image, 1, 500) &&
+      isBoundedStringList(data.bio, 12) &&
+      data.displayOrder is number &&
+      data.displayOrder >= 0 && data.displayOrder <= 1000 &&
+      data.status in ['published', 'draft'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      isNonEmptyString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidGalleryCollection(data) {
+      return data.keys().hasAll([
+        'title', 'date', 'location', 'category', 'categoryLabel',
+        'description', 'images', 'displayOrder', 'status',
+        'createdAt', 'updatedAt', 'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'date', 'location', 'category', 'categoryLabel',
+        'description', 'images', 'linkedUpdateSlug', 'displayOrder',
+        'status', 'createdAt', 'updatedAt', 'updatedBy'
+      ]) &&
+      isNonEmptyString(data.title, 2, 200) &&
+      isNonEmptyString(data.date, 2, 80) &&
+      isNonEmptyString(data.location, 2, 160) &&
+      data.category in ['local-fair', 'international-mission', 'youth-education'] &&
+      isNonEmptyString(data.categoryLabel, 2, 100) &&
+      isNonEmptyString(data.description, 5, 1000) &&
+      isBoundedStringList(data.images, 60) &&
+      isOptionalString(data, 'linkedUpdateSlug', 140) &&
+      data.displayOrder is number &&
+      data.displayOrder >= 0 && data.displayOrder <= 1000 &&
+      data.status in ['published', 'draft'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      isNonEmptyString(data.updatedBy, 1, 128) &&
+      data.updatedBy == request.auth.uid;
+    }
+
+    function isValidContactSubmission(data) {
+      return data.keys().hasAll([
+        'referenceId', 'name', 'email', 'topic', 'message', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'referenceId', 'name', 'email', 'topic', 'message', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.referenceId, 4, 40) &&
+      isNonEmptyString(data.name, 2, 120) &&
+      isValidEmailFormat(data.email) &&
+      isNonEmptyString(data.topic, 2, 120) &&
+      isNonEmptyString(data.message, 10, 2000) &&
+      data.status in ['new', 'reviewed', 'resolved'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVolunteerRegistration(data) {
+      return data.keys().hasAll([
+        'registrationId', 'fullName', 'email', 'interests', 'availabilityDays',
+        'commitment', 'regionPreference', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'registrationId', 'fullName', 'email', 'phone', 'interests',
+        'medicalCredential', 'availabilityDays', 'commitment',
+        'regionPreference', 'notes', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.registrationId, 4, 40) &&
+      isNonEmptyString(data.fullName, 2, 120) &&
+      isValidEmailFormat(data.email) &&
+      isOptionalString(data, 'phone', 40) &&
+      data.interests is list && data.interests.size() >= 1 && data.interests.size() <= 5 &&
+      data.interests.hasOnly(['medical', 'logistical', 'educational']) &&
+      isOptionalString(data, 'medicalCredential', 160) &&
+      data.availabilityDays is list && data.availabilityDays.size() >= 1 && data.availabilityDays.size() <= 5 &&
+      data.availabilityDays[0] is string &&
+      isNonEmptyString(data.commitment, 2, 120) &&
+      isNonEmptyString(data.regionPreference, 2, 120) &&
+      isOptionalString(data, 'notes', 1000) &&
+      data.status in ['new', 'contacted', 'active', 'archived'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNewsletterSubscriber(data) {
+      return data.keys().hasAll([
+        'subscriptionId', 'email', 'status', 'subscribedAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'subscriptionId', 'email', 'status', 'subscribedAt', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.subscriptionId, 4, 40) &&
+      isValidEmailFormat(data.email) &&
+      data.status in ['active', 'unsubscribed'] &&
+      data.subscribedAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDonationRecord(data) {
+      return data.keys().hasAll([
+        'receiptId', 'amountCents', 'currency', 'frequency', 'designationLabel',
+        'donorName', 'donorEmail', 'method', 'gatewayMode', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'receiptId', 'amountCents', 'currency', 'frequency', 'designationLabel',
+        'donorName', 'donorEmail', 'method', 'gatewayMode', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.receiptId, 4, 40) &&
+      data.amountCents is number && data.amountCents >= 500 && data.amountCents <= 10000000 &&
+      isNonEmptyString(data.currency, 3, 10) &&
+      data.frequency in ['one-time', 'monthly'] &&
+      isNonEmptyString(data.designationLabel, 2, 160) &&
+      isNonEmptyString(data.donorName, 2, 120) &&
+      isValidEmailFormat(data.donorEmail) &&
+      data.method in ['card', 'zelle'] &&
+      data.gatewayMode in ['stripe', 'secure_gateway', 'zelle_direct'] &&
+      data.status in ['confirmed', 'pending_zelle', 'reconciled'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+      isValidEmailFormat(data.email) &&
+      isNonEmptyString(data.displayName, 1, 120) &&
+      data.role in ['admin', 'editor'] &&
+      isNonEmptyString(data.addedBy, 1, 128) &&
+      data.addedBy == request.auth.uid &&
+      data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules (Auth -> Static Validation -> Relational Check)
+    // =========================================================================
+
+    // 1. Site Settings (Singleton public read, admin write)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'main' || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'shortName', 'tagline', 'subtitle', 'footerTagline',
+          'email', 'zelleEmail', 'facebookUrl', 'logo', 'missionBanner',
+          'heroKicker', 'heroHeadline', 'heroParagraphs', 'missionStatement',
+          'purposeStatement', 'operationalScope', 'donateCalloutHeading',
+          'donateCalloutBody', 'areasOfNeed', 'partnersAndSponsors',
+          'impactStats', 'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // 2. Programs & Field Reports (Public published read, admin full CRUD)
+    match /programs/{programId} {
+      allow get: if isValidId(programId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(programId) &&
+        isValidProgram(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(programId) &&
+        isValidProgram(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'date', 'sortDate', 'category', 'categoryLabel',
+          'location', 'summary', 'highlights', 'metrics', 'partners', 'sponsors',
+          'sections', 'bodyParagraphs', 'images', 'featured', 'status',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(programId) && isAdmin();
+    }
+
+    // 3. Board of Directors (Public published read, admin full CRUD)
+    match /boardMembers/{memberId} {
+      allow get: if isValidId(memberId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isValidBoardMember(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isValidBoardMember(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'specialty', 'image', 'bio', 'displayOrder',
+          'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(memberId) && isAdmin();
+    }
+
+    // 4. Media Gallery Collections (Public published read, admin full CRUD)
+    match /galleryCollections/{collectionId} {
+      allow get: if isValidId(collectionId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(collectionId) &&
+        isValidGalleryCollection(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(collectionId) &&
+        isValidGalleryCollection(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'date', 'location', 'category', 'categoryLabel',
+          'description', 'images', 'linkedUpdateSlug', 'displayOrder',
+          'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(collectionId) && isAdmin();
+    }
+
+    // 5. Contact Submissions (PII Isolated: Write-only public intake, Admin read/triage)
+    match /contactSubmissions/{submissionId} {
+      allow get: if isVerifiedUser() && isValidId(submissionId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(submissionId) &&
+        isValidContactSubmission(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidContactSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceId == existing().referenceId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(submissionId) && isAdmin();
+    }
+
+    // 6. Volunteer Registrations (PII Isolated: Write-only public intake, Admin read/triage)
+    match /volunteerRegistrations/{registrationId} {
+      allow get: if isVerifiedUser() && isValidId(registrationId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(registrationId) &&
+        isValidVolunteerRegistration(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        isValidVolunteerRegistration(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().registrationId == existing().registrationId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(registrationId) && isAdmin();
+    }
+
+    // 7. Newsletter Subscribers (PII Isolated: Write-only public intake, Admin read/manage)
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(subscriberId) &&
+        isValidNewsletterSubscriber(incoming()) &&
+        incoming().status == 'active' &&
+        incoming().subscribedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(subscriberId) &&
+        isValidNewsletterSubscriber(incoming()) &&
+        incoming().subscribedAt == existing().subscribedAt &&
+        incoming().subscriptionId == existing().subscriptionId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+    }
+
+    // 8. Donation Records (PII Isolated: Write-only public receipt log, Admin read/reconcile)
+    match /donationRecords/{recordId} {
+      allow get: if isVerifiedUser() && isValidId(recordId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(recordId) &&
+        isValidDonationRecord(incoming()) &&
+        incoming().status in ['confirmed', 'pending_zelle'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(recordId) &&
+        isValidDonationRecord(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().receiptId == existing().receiptId &&
+        incoming().amountCents == existing().amountCents &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(recordId) && isAdmin();
+    }
+
+    // 9. Authorized CMS Admins (Primary Admin manages roster)
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() &&
+        isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+      allow delete: if isBootstrappedAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+  }
+}

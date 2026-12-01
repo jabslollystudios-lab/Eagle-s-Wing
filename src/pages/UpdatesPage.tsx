@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { GalleryLightbox } from '../components/GalleryLightbox';
 import { MediaFrame } from '../components/MediaFrame';
 import type { RoutePath } from '../components/Header';
-import { OUTREACH_EVENTS, SITE_INFO, type OutreachEvent } from '../data/ewnData';
+import type { OutreachEvent } from '../data/ewnData';
+import { useCms } from '../context/CmsContext';
 
 interface UpdatesPageProps {
   initialSlug?: string | null;
@@ -11,6 +12,7 @@ interface UpdatesPageProps {
 }
 
 export function UpdatesPage({ initialSlug, onNavigate }: UpdatesPageProps) {
+  const { programs, siteSettings } = useCms();
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialSlug || null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -21,7 +23,7 @@ export function UpdatesPage({ initialSlug, onNavigate }: UpdatesPageProps) {
   }, [initialSlug]);
 
   const activeArticle: OutreachEvent | undefined = selectedSlug
-    ? OUTREACH_EVENTS.find((e) => e.slug === selectedSlug)
+    ? programs.find((e) => e.slug === selectedSlug)
     : undefined;
 
   if (activeArticle) {
@@ -145,9 +147,9 @@ export function UpdatesPage({ initialSlug, onNavigate }: UpdatesPageProps) {
           <div className="space-y-1.5 max-w-xl">
             <h2 className="font-serif text-xl font-semibold text-[#181A18]">How You Can Support</h2>
             <p className="text-sm text-[#3F433E] leading-relaxed">
-              Your partnership enables Eagles Wings Network to continue delivering food, health
+              Your partnership enables {siteSettings.name} to continue delivering food, health
               screenings, and education. Donate online or via Zelle:{' '}
-              <span className="font-mono text-[#145233]">{SITE_INFO.zelleEmail}</span>.
+              <span className="font-mono text-[#145233]">{siteSettings.zelleEmail}</span>.
             </p>
           </div>
           <button
@@ -188,14 +190,14 @@ export function UpdatesPage({ initialSlug, onNavigate }: UpdatesPageProps) {
       </header>
 
       <div className="divide-y divide-[#E4DFD3] border-b border-[#E4DFD3]">
-        {OUTREACH_EVENTS.map((item) => (
+        {programs.map((item) => (
           <article
             key={item.id}
             className="py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start"
           >
             <div className="lg:col-span-4">
               <MediaFrame
-                src={item.images[0]}
+                src={item.images[0] || siteSettings.missionBanner}
                 alt={item.title}
                 imgClassName="w-full aspect-[4/3] object-cover object-top"
               />
